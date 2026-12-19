@@ -48,12 +48,16 @@ git config user.email >nul 2>&1
 if errorlevel 1 call :set_git_identity
 git add -A
 git diff --cached --quiet
-if errorlevel 1 (
-  git commit -m "Tic-Tac-Toe: initial version"
-  if errorlevel 1 goto fail_commit
-) else (
-  echo       Nothing new to save - already committed.
-)
+if not errorlevel 1 goto nothing_to_commit
+set "COMMIT_MSG=Tic-Tac-Toe: initial version"
+git rev-parse --verify HEAD >nul 2>&1
+if not errorlevel 1 set "COMMIT_MSG=Update publish scripts"
+git commit -m "%COMMIT_MSG%"
+if errorlevel 1 goto fail_commit
+goto commit_done
+:nothing_to_commit
+echo       Nothing new to save - already committed.
+:commit_done
 echo.
 
 REM ---------- 3. GitHub (public) ----------
@@ -63,8 +67,14 @@ if not errorlevel 1 goto push_existing
 gh repo view rj-tictactoe >nul 2>&1
 if not errorlevel 1 goto add_remote_existing
 gh repo create rj-tictactoe --public --source=. --remote=origin --push
+if not errorlevel 1 goto github_done
+REM The repo may have been created even if the upload failed. Try again.
+gh repo view rj-tictactoe >nul 2>&1
 if errorlevel 1 goto fail_github
-goto github_done
+echo       The repo was created. Trying the upload again...
+git remote get-url origin >nul 2>&1
+if errorlevel 1 goto add_remote_existing
+goto push_existing
 
 :add_remote_existing
 echo       The repo already exists on GitHub. Connecting to it...
@@ -85,7 +95,7 @@ echo.
 
 REM ---------- 4. Vercel ----------
 echo [5/6] Linking to Vercel...
-vercel whoami >nul 2>&1
+call vercel whoami >nul 2>&1
 if errorlevel 1 (
   echo       You are not logged in to Vercel. Your browser will open - please approve.
   call vercel login || goto fail_vercel_login
@@ -158,12 +168,13 @@ echo [X] Git could not save the code. Read the message above.
 goto stop
 :fail_github
 echo.
-echo [X] Could not create the GitHub repo. If the name "rj-tictactoe" is taken
-echo     on your account, delete or rename that repo, then run this again.
+echo [X] Could not create the GitHub repo "rj-tictactoe". Read the message above.
+echo     Running this file again is safe.
 goto stop
 :fail_push
 echo.
-echo [X] Could not upload the code to GitHub. Check your internet and run this again.
+echo [X] Could not upload the code to GitHub. Read the message above.
+echo     Tip: run 1-setup.bat once more ^(it re-checks the GitHub login^), then run this again.
 goto stop
 :fail_vercel_login
 echo.

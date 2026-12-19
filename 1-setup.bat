@@ -108,7 +108,7 @@ echo       OK - GitHub login done.
 :setup_git
 gh auth setup-git >nul 2>&1
 
-vercel whoami >nul 2>&1
+call vercel whoami >nul 2>&1
 if not errorlevel 1 (
   echo       OK - You are already logged in to Vercel.
   goto npm_install
