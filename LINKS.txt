@@ -1,6 +1,6 @@
 RJ's Tic-Tac-Toe - links
 
-Live site (production): https://rj-tictactoe-ravenlariosa-4508.vercel.app
+Live site (production): https://rj-tictactoe.vercel.app
 GitHub repo (public):   https://github.com/rjraven/rj-tictactoe
 
 Saved: 12/19/2026, 8:09:31 PM

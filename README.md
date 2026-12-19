@@ -3,7 +3,11 @@
 A two-player Tic-Tac-Toe with a **Cebu summer** theme, painted in a minimal, sketchy **watercolor** style.
 Player 1 is **🥭 Mango**, Player 2 is **🥥 Coconut**.
 
-<!-- LIVE-LINK -->**Live demo:** https://rj-tictactoe-ravenlariosa-4508.vercel.app<!-- /LIVE-LINK -->
+[![Play now](https://img.shields.io/badge/%E2%96%B6%20Play%20now-rj--tictactoe.vercel.app-f39a1f?style=for-the-badge)](https://rj-tictactoe.vercel.app)
+
+<!-- LIVE-LINK -->
+**Live demo:** https://rj-tictactoe.vercel.app
+<!-- /LIVE-LINK -->
 
 ![Mango wins](screenshots/02-mango-wins.png)
 

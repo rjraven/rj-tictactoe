@@ -37,21 +37,26 @@ if (deploy.code !== 0) {
   process.exit(1);
 }
 
-// The unique deployment URL is printed on stdout; aliases (the short link) come from "vercel inspect".
-const all = vercelUrls(deploy.out);
-const deploymentUrl =
-  all.find((u) => deploy.out.includes(`Production: ${u}`)) ?? all[all.length - 1] ?? "";
+// Vercel prints e.g. "Production  https://<project>-<hash>-<team>.vercel.app"
+// and "Aliased     https://<project>.vercel.app" (with or without a colon).
+const pick = (label) =>
+  deploy.out.match(new RegExp(`${label}:?\\s+(https://[a-z0-9.-]+\\.vercel\\.app)`, "i"))?.[1] ?? "";
+const deploymentUrl = pick("Production");
+const aliasedUrl = pick("Aliased");
 
-let candidates = all;
-if (deploymentUrl) {
+let candidates = vercelUrls(deploy.out);
+if (!aliasedUrl && deploymentUrl) {
   console.log("\nLooking up the short production link...");
-  candidates = [...new Set([...all, ...vercelUrls(quiet(`vercel inspect ${deploymentUrl}`))])];
+  candidates = [...new Set([...candidates, ...vercelUrls(quiet(`vercel inspect ${deploymentUrl}`))])];
 }
-// Short production link = the shortest alias that is not a git-branch alias.
+// Short production link = the "Aliased" one, else the shortest alias that is
+// not the unique deployment URL and not a git-branch alias.
 const shortUrl =
+  aliasedUrl ||
   candidates
     .filter((u) => u !== deploymentUrl && !/-git-/.test(u))
-    .sort((a, b) => a.length - b.length)[0] ?? deploymentUrl;
+    .sort((a, b) => a.length - b.length)[0] ||
+  deploymentUrl;
 
 const githubUrl = quiet("gh repo view --json url -q .url").split(/\s+/)[0] || "";
 const github = githubUrl.startsWith("https://github.com/") ? githubUrl : "(not found - run 3-publish.bat first)";
@@ -72,7 +77,7 @@ if (README && shortUrl && existsSync("README.md")) {
   const md = readFileSync("README.md", "utf8");
   const updated = md.replace(
     /<!-- LIVE-LINK -->[\s\S]*?<!-- \/LIVE-LINK -->/,
-    `<!-- LIVE-LINK -->**Live demo:** ${shortUrl}<!-- /LIVE-LINK -->`,
+    `<!-- LIVE-LINK -->\n**Live demo:** ${shortUrl}\n<!-- /LIVE-LINK -->`,
   );
   if (updated !== md) writeFileSync("README.md", updated);
 }
