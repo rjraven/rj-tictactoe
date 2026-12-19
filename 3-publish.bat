@@ -1,0 +1,181 @@
+@echo off
+setlocal
+title RJ's Tic-Tac-Toe - Step 3: Publish (first time)
+cd /d "%~dp0"
+
+echo ==============================================================
+echo   STEP 3 of 4: PUBLISH (first time)
+echo   Tests + build, then a PUBLIC GitHub repo, then Vercel.
+echo ==============================================================
+echo.
+
+call :refresh_path
+for %%t in (node git gh vercel) do (
+  where %%t >nul 2>&1 || (
+    echo [X] "%%t" is not installed yet. Please run 1-setup.bat first.
+    goto stop
+  )
+)
+gh auth status >nul 2>&1
+if errorlevel 1 (
+  echo [X] You are not logged in to GitHub. Please run 1-setup.bat first.
+  goto stop
+)
+if not exist "node_modules\" (
+  echo Installing the project first ^(npm install^)...
+  call npm install || goto fail_npm
+)
+
+REM ---------- 1. tests + build ----------
+echo [1/6] Running tests...
+call npm test
+if errorlevel 1 goto fail_test
+echo       OK - tests passed.
+echo.
+echo [2/6] Building the site (npm run build)...
+call npm run build
+if errorlevel 1 goto fail_build
+echo       OK - build passed.
+echo.
+
+REM ---------- 2. git commit ----------
+echo [3/6] Saving the code with Git...
+if not exist ".git\" (
+  git init -b main >nul
+  echo       Created a new Git repository.
+)
+git config user.email >nul 2>&1
+if errorlevel 1 call :set_git_identity
+git add -A
+git diff --cached --quiet
+if errorlevel 1 (
+  git commit -m "Tic-Tac-Toe: initial version"
+  if errorlevel 1 goto fail_commit
+) else (
+  echo       Nothing new to save - already committed.
+)
+echo.
+
+REM ---------- 3. GitHub (public) ----------
+echo [4/6] Putting the code on GitHub (public repo "rj-tictactoe")...
+git remote get-url origin >nul 2>&1
+if not errorlevel 1 goto push_existing
+gh repo view rj-tictactoe >nul 2>&1
+if not errorlevel 1 goto add_remote_existing
+gh repo create rj-tictactoe --public --source=. --remote=origin --push
+if errorlevel 1 goto fail_github
+goto github_done
+
+:add_remote_existing
+echo       The repo already exists on GitHub. Connecting to it...
+for /f "usebackq delims=" %%u in (`gh repo view rj-tictactoe --json url -q .url`) do git remote add origin "%%u.git"
+
+:push_existing
+git push -u origin main
+if errorlevel 1 goto fail_push
+
+:github_done
+for /f "usebackq delims=" %%v in (`gh repo view --json visibility -q .visibility`) do set "VIS=%%v"
+if /i not "%VIS%"=="PUBLIC" (
+  echo       Making the repo public...
+  gh repo edit --visibility public --accept-visibility-change-consequences
+)
+echo       OK - code is on GitHub ^(visibility: PUBLIC^).
+echo.
+
+REM ---------- 4. Vercel ----------
+echo [5/6] Linking to Vercel...
+vercel whoami >nul 2>&1
+if errorlevel 1 (
+  echo       You are not logged in to Vercel. Your browser will open - please approve.
+  call vercel login || goto fail_vercel_login
+)
+call vercel link --yes --project rj-tictactoe
+if errorlevel 1 goto fail_vercel
+
+echo       Connecting Vercel to GitHub so future pushes deploy by themselves...
+call vercel git connect --yes
+if errorlevel 1 (
+  echo.
+  echo       [!] Auto-deploy from GitHub is not connected yet. That is OK -
+  echo           4-update.bat deploys for you anyway. To connect it later, open
+  echo           your project on vercel.com, go to Settings, Git, and click Connect.
+  echo.
+)
+
+echo [6/6] Deploying to PRODUCTION...
+call node scripts\deploy.mjs --open --readme
+if errorlevel 1 goto fail_vercel
+
+REM Save the live link in README.md + LINKS.txt on GitHub too.
+git add README.md LINKS.txt >nul 2>&1
+git diff --cached --quiet
+if errorlevel 1 (
+  git commit -m "Add live links" >nul
+  git push >nul 2>&1
+)
+
+echo.
+echo ==============================================================
+echo   ALL DONE. Your game is online.
+echo   The two links are shown above and saved in LINKS.txt.
+echo   After any change, double-click 4-update.bat.
+echo ==============================================================
+echo.
+pause
+exit /b 0
+
+REM ================= helpers and friendly errors =================
+
+:set_git_identity
+REM Use your GitHub name and private no-reply email for commits.
+for /f "usebackq delims=" %%l in (`gh api user --jq .login`) do set "GH_LOGIN=%%l"
+for /f "usebackq delims=" %%i in (`gh api user --jq .id`) do set "GH_ID=%%i"
+git config user.name "%GH_LOGIN%"
+git config user.email "%GH_ID%+%GH_LOGIN%@users.noreply.github.com"
+echo       Git will sign commits as %GH_LOGIN%.
+exit /b 0
+
+:refresh_path
+for /f "usebackq delims=" %%p in (`powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"`) do set "PATH=%%p"
+set "PATH=%PATH%;%ProgramFiles%\nodejs;%ProgramFiles%\Git\cmd;%ProgramFiles%\GitHub CLI;%APPDATA%\npm"
+exit /b 0
+
+:fail_npm
+echo [X] "npm install" failed. Check your internet and try again.
+goto stop
+:fail_test
+echo.
+echo [X] Tests failed, so I did NOT publish. Read the red lines above.
+goto stop
+:fail_build
+echo.
+echo [X] The build failed, so I did NOT publish. Read the error above.
+goto stop
+:fail_commit
+echo.
+echo [X] Git could not save the code. Read the message above.
+goto stop
+:fail_github
+echo.
+echo [X] Could not create the GitHub repo. If the name "rj-tictactoe" is taken
+echo     on your account, delete or rename that repo, then run this again.
+goto stop
+:fail_push
+echo.
+echo [X] Could not upload the code to GitHub. Check your internet and run this again.
+goto stop
+:fail_vercel_login
+echo.
+echo [X] Vercel login did not finish. Run this file again and approve in the browser.
+goto stop
+:fail_vercel
+echo.
+echo [X] Vercel step failed. Read the message above, then run this file again.
+echo     (Running it again is safe - it skips steps that are already done.)
+goto stop
+
+:stop
+echo.
+pause
+exit /b 1

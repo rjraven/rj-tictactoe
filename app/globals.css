@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Cebu summer · sketchy watercolor on warm paper
+   ------------------------------------------------------------------ */
+:root {
+  --radius: 0.75rem;
+
+  /* paper + ink */
+  --paper: #fbf6ec;
+  --ink: #34302b;
+  --graphite: #5b544b;
+
+  /* watercolor pigments */
+  --mango: #f6a823;
+  --mango-blush: #ef6a3a;
+  --coconut: #7a4a2e;
+  --sea: #3f9fb0;
+  --sea-light: #a9d8de;
+  --sun: #ffd36b;
+
+  /* shadcn tokens */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: transparent;
+  --card-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: #eef6f4;
+  --secondary-foreground: var(--ink);
+  --muted: #f1e9d9;
+  --muted-foreground: #7b7266;
+  --accent: #f5ecdb;
+  --accent-foreground: var(--ink);
+  --destructive: #c2410c;
+  --border: #d9ccb6;
+  --input: #d9ccb6;
+  --ring: var(--sea);
+}
+
+@theme inline {
+  --font-sans: "Patrick Hand", "Segoe Print", ui-rounded, system-ui, sans-serif;
+  --font-hand: "Caveat Variable", "Segoe Script", cursive;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-graphite: var(--graphite);
+  --color-mango: var(--mango);
+  --color-mango-blush: var(--mango-blush);
+  --color-coconut: var(--coconut);
+  --color-sea: var(--sea);
+  --color-sea-light: var(--sea-light);
+  --color-sun: var(--sun);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-paper text-ink font-sans;
+    font-size: 1.125rem;
+  }
+  /* paper grain over everything (very light) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0.32;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.28  0 0 0 0.35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+}
+
+@utility font-hand {
+  font-family: var(--font-hand);
+}
+
+/* Hand-drawn, slightly wobbly outline (no images needed) */
+@utility sketch-border {
+  border: 2px solid var(--graphite);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+}
+@utility sketch-border-alt {
+  border: 2px solid var(--graphite);
+  border-radius: 18px 225px 18px 255px / 255px 18px 225px 18px;
+}
+
+/* ---------- animations ---------- */
+@keyframes paint-in {
+  0% { transform: scale(0.6) rotate(-14deg); opacity: 0; filter: blur(3px); }
+  60% { transform: scale(1.06) rotate(3deg); opacity: 1; filter: blur(0); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes win-bounce {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  35% { transform: translateY(-9%) rotate(-4deg); }
+  65% { transform: translateY(0) rotate(3deg); }
+}
+@keyframes brush-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fade-up {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes drip {
+  0% { transform: translate3d(0, -8vh, 0) scale(0.6); opacity: 0; }
+  10% { opacity: 0.85; }
+  100% { transform: translate3d(var(--drift, 0px), 70vh, 0) scale(1); opacity: 0; }
+}
+
+.animate-paint-in { animation: paint-in 380ms cubic-bezier(.2,.8,.3,1.2) both; }
+.animate-win-bounce { animation: win-bounce 900ms ease-in-out infinite; }
+.animate-fade-up { animation: fade-up 280ms ease-out both; }
+.brush-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: brush-draw 520ms cubic-bezier(.6,.05,.3,1) 120ms forwards;
+}
+.splash {
+  position: absolute;
+  top: 0;
+  border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
+  mix-blend-mode: multiply;
+  filter: url(#wc-soft);
+  animation: drip var(--dur, 2.4s) cubic-bezier(.3,.5,.4,1) var(--delay, 0s) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-paint-in, .animate-win-bounce, .animate-fade-up { animation: none; }
+  .brush-stroke { animation: none; stroke-dashoffset: 0; }
+  .splash { display: none; }
+}
