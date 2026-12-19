@@ -61,6 +61,9 @@ echo       Nothing new to save - already committed.
 echo.
 
 REM ---------- 3. GitHub (public) ----------
+REM Big uploads (screenshots) can fail with HTTP 401 unless Git sends them in one piece.
+git config http.postBuffer 524288000
+gh auth setup-git >nul 2>&1
 echo [4/6] Putting the code on GitHub (public repo "rj-tictactoe")...
 git remote get-url origin >nul 2>&1
 if not errorlevel 1 goto push_existing
@@ -81,6 +84,10 @@ echo       The repo already exists on GitHub. Connecting to it...
 for /f "usebackq delims=" %%u in (`gh repo view rj-tictactoe --json url -q .url`) do git remote add origin "%%u.git"
 
 :push_existing
+git push -u origin main
+if not errorlevel 1 goto github_done
+echo       First upload try failed. Trying once more...
+timeout /t 3 /nobreak >nul
 git push -u origin main
 if errorlevel 1 goto fail_push
 

@@ -43,6 +43,9 @@ goto do_push
 :nothing_new
 echo       No changed files to save - deploying the current version.
 :do_push
+REM Big uploads (screenshots) can fail with HTTP 401 unless Git sends them in one piece.
+git config http.postBuffer 524288000
+gh auth setup-git >nul 2>&1
 git push
 if errorlevel 1 goto fail_push
 echo       OK - pushed to GitHub.
